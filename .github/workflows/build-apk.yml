@@ -29,14 +29,14 @@ jobs:
       - name: Prepare web resources (www)
         run: |
           rm -rf www && mkdir -p www
-          shopt -s nullglob
-          cp *.html www/
-          cp *.css www/
-          cp *.js www/
-          [ -d libs ] && cp -r libs www/
-          [ -d assets ] && cp -r assets www/
-          [ -d public ] && cp -r public www/
-          [ -d icons ] && cp -r icons www/
+          cp *.html www/ || true
+          cp *.css www/ || true
+          cp *.js www/ || true
+          [ -d src ] && cp -r src www/ || true
+          [ -d libs ] && cp -r libs www/ || true
+          [ -d assets ] && cp -r assets www/ || true
+          [ -d public ] && cp -r public www/ || true
+          [ -d icons ] && cp -r icons www/ || true
 
       - name: Install dependencies and build
         run: |
