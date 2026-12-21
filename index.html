@@ -6,101 +6,6 @@
   <meta name="theme-color" content="#090B10">
   <title>NeuroSmith Studio</title>
   <link rel="stylesheet" href="styles.css">
-
-  <!-- Глобальный фатальный обработчик ошибок (до любых модулей) -->
-  <script>
-    (function () {
-      var __errorBanner = null;
-
-      window.__showFatalError = function (title, details) {
-        if (!__errorBanner) {
-          var banner = document.createElement('div');
-          banner.id = 'fatal-error-banner';
-          banner.className = 'error-banner';
-          banner.innerHTML =
-            '<div class="error-banner-header">' +
-              '<span class="error-title">🟥 ' + (title || 'КРИТИЧЕСКАЯ ОШИБКА') + '</span>' +
-              '<button class="error-close" data-action="close">×</button>' +
-            '</div>' +
-            '<div class="error-details">' +
-              '<pre class="error-stack">' + (details || '') + '</pre>' +
-              '<div class="error-actions">' +
-                '<button class="error-copy" data-action="copy">📋 Скопировать лог ошибки</button>' +
-              '</div>' +
-            '</div>';
-          document.body.appendChild(banner);
-
-          __errorBanner = banner;
-
-          banner.querySelector('.error-close').onclick = function () {
-            banner.style.opacity = '0';
-            setTimeout(function () {
-              banner.style.display = 'none';
-            }, 250);
-          };
-
-          banner.querySelector('.error-copy').onclick = function () {
-            var stack = banner.querySelector('.error-stack').innerText;
-            if (stack) {
-              var textArea = document.createElement('textarea');
-              textArea.value = stack;
-              document.body.appendChild(textArea);
-              textArea.select();
-              document.execCommand('copy');
-              document.body.removeChild(textArea);
-              window.__showToast('📋 Лог ошибки скопирован');
-            }
-          };
-        } else {
-          __errorBanner.style.display = 'block';
-          setTimeout(function () {
-            __errorBanner.style.opacity = '1';
-          }, 20);
-          __errorBanner.querySelector('.error-title').innerText = '🟥 ' + (title || 'КРИТИЧЕСКАЯ ОШИБКА');
-          __errorBanner.querySelector('.error-stack').innerText = details || '';
-        }
-      };
-
-      window.onerror = function (message, source, lineno, colno, error) {
-        var msg = 'Message: ' + message + '\nFile: ' + source + '\nLine: ' + lineno + ':' + colno;
-        if (error && error.stack) msg += '\nStack:\n' + error.stack;
-        window.__showFatalError('Script error', msg);
-      };
-
-      window.onunhandledrejection = function (e) {
-        var msg = 'UnhandledRejection: ' + (e.reason && e.reason.stack ? e.reason.stack : String(e.reason));
-        window.__showFatalError('Promise error', msg);
-      };
-
-      // Тосты
-      var toastContainer = document.createElement('div');
-      toastContainer.id = 'toast-container';
-      document.body.appendChild(toastContainer);
-
-      window.__showToast = function (message, timeoutMs) {
-        var toast = document.createElement('div');
-        toast.className = 'toast';
-        toast.textContent = message;
-        toastContainer.appendChild(toast);
-        setTimeout(function () {
-          toast.classList.add('toast-visible');
-        }, 50);
-        var timeout = timeoutMs || 3000;
-        setTimeout(function () {
-          toast.classList.remove('toast-visible');
-          setTimeout(function () {
-            if (toast.parentNode === toastContainer) {
-              toastContainer.removeChild(toast);
-            }
-          }, 250);
-        }, timeout);
-      };
-
-      // Регистрация функций в window
-      window.__showToast = window.__showToast;
-    })();
-  </script>
-
 </head>
 <body>
   <!-- Верхняя шапка -->
@@ -318,6 +223,84 @@
       </ul>
     </div>
   </div>
+
+  <!-- Глобальный обработчик ошибок и тосты (обязательно ДО loader.js) -->
+  <script>
+    (function () {
+      var __errorBanner = null;
+      var toastContainer = document.createElement('div');
+      toastContainer.id = 'toast-container';
+      document.body.appendChild(toastContainer);
+
+      window.__showFatalError = function (title, details) {
+        if (!__errorBanner) {
+          var banner = document.createElement('div');
+          banner.id = 'fatal-error-banner';
+          banner.className = 'error-banner';
+          banner.innerHTML =
+            '<div class="error-banner-header">' +
+              '<span class="error-title">🟥 ' + (title || 'КРИТИЧЕСКАЯ ОШИБКА') + '</span>' +
+              '<button class="error-close" data-action="close">×</button>' +
+            '</div>' +
+            '<div class="error-details">' +
+              '<pre class="error-stack">' + (details || '') + '</pre>' +
+              '<div class="error-actions">' +
+                '<button class="error-copy" data-action="copy">📋 Скопировать лог ошибки</button>' +
+              '</div>' +
+            '</div>';
+          document.body.appendChild(banner);
+          __errorBanner = banner;
+          banner.querySelector('.error-close').onclick = function () {
+            banner.style.opacity = '0';
+            setTimeout(function () { banner.style.display = 'none'; }, 250);
+          };
+          banner.querySelector('.error-copy').onclick = function () {
+            var stack = banner.querySelector('.error-stack').innerText;
+            if (stack) {
+              var textArea = document.createElement('textarea');
+              textArea.value = stack;
+              document.body.appendChild(textArea);
+              textArea.select();
+              document.execCommand('copy');
+              document.body.removeChild(textArea);
+              window.__showToast('📋 Лог ошибки скопирован');
+            }
+          };
+        } else {
+          __errorBanner.style.display = 'block';
+          setTimeout(function () { __errorBanner.style.opacity = '1'; }, 20);
+          __errorBanner.querySelector('.error-title').innerText = '🟥 ' + (title || 'КРИТИЧЕСКАЯ ОШИБКА');
+          __errorBanner.querySelector('.error-stack').innerText = details || '';
+        }
+      };
+
+      window.onerror = function (message, source, lineno, colno, error) {
+        var msg = 'Message: ' + message + '\nFile: ' + source + '\nLine: ' + lineno + ':' + colno;
+        if (error && error.stack) msg += '\nStack:\n' + error.stack;
+        window.__showFatalError('Script error', msg);
+      };
+
+      window.onunhandledrejection = function (e) {
+        var msg = 'UnhandledRejection: ' + (e.reason && e.reason.stack ? e.reason.stack : String(e.reason));
+        window.__showFatalError('Promise error', msg);
+      };
+
+      window.__showToast = function (message, timeoutMs) {
+        var toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+        setTimeout(function () { toast.classList.add('toast-visible'); }, 50);
+        var timeout = timeoutMs || 3000;
+        setTimeout(function () {
+          toast.classList.remove('toast-visible');
+          setTimeout(function () {
+            if (toast.parentNode === toastContainer) toastContainer.removeChild(toast);
+          }, 250);
+        }, timeout);
+      };
+    })();
+  </script>
 
   <script src="src/loader.js"></script>
 </body>
