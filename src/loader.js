@@ -7,63 +7,12 @@
     }
   }, 5000);
 
-  // === Система модулей (без Top-Level await) ===
-  var modules = {};
-  var modulePromises = {};
-  var moduleQueue = [];
-
-  function registerModule(id, factory) {
-    if (modules[id]) return modules[id];
-    if (modulePromises[id]) return modulePromises[id];
-
-    var promise = new Promise(function(resolve, reject) {
-      try {
-        var exports = factory();
-        modules[id] = exports;
-        resolve(exports);
-        modulePromises[id] = exports;
-      } catch (err) {
-        reject(err);
-      }
-    });
-    modulePromises[id] = promise;
-    return promise;
-  }
-
-  function requireModule(id) {
-    return modules[id];
-  }
-
-  // === Загрузчик модулей через тег script ===
-  var scripts = document.querySelectorAll('script[type="module"]');
-  var pendingScripts = scripts.length;
-
-  function onScriptLoaded() {
-    pendingScripts--;
-    if (pendingScripts === 0) {
-      initApp();
-    }
-  }
-
-  scripts.forEach(function(script) {
-    script.addEventListener('load', onScriptLoaded);
-    script.addEventListener('error', function() {
-      window.__showFatalError('Module load error', 'Не удалось загрузить модуль: ' + script.src);
-    });
-  });
-
   // === Инициализация приложения ===
   function initApp() {
     if (window.__bootFinished) return;
     window.__bootFinished = true;
     clearTimeout(bootTimeout);
-
-    // === Обработка DOMContentLoaded ===
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', setupApp);
-    } else {
-      setupApp();
-    }
+    setupApp();
   }
 
   function setupApp() {
@@ -162,7 +111,9 @@
 
     // === Адаптация под Capacitor ===
     if (window.Capacitor) {
-      var Platform = requireModule('Platform');
+      var Platform = {
+        isAndroid: window.Capacitor.getPlatform ? window.Capacitor.getPlatform() === 'android' : false
+      };
       if (Platform && Platform.isAndroid) {
         document.querySelector('.platform-badge').textContent = 'Capacitor v6 • Android';
       }
@@ -287,30 +238,10 @@
     return n < 10 ? '0' + n : n;
   }
 
-  // === Регистрация вспомогательных модулей ===
-  registerModule('Platform', function() {
-    return {
-      isAndroid: typeof Capacitor !== 'undefined' && Capacitor.getPlatform() === 'android'
-    };
-  });
-
-  registerModule('Storage', function() {
-    return {
-      save: function(key, data) {
-        console.log('Save:', key, data);
-      },
-      load: function(key) {
-        console.log('Load:', key);
-        return null;
-      }
-    };
-  });
-
-  // === Старт загрузки (свёртка не срабатывает, только на реальной сборке) ===
-  var cap = window.Capacitor;
-  if (cap) {
-    cap.Plugins.Storage.get({ key: 'neurosmith_last_session' }).then(function(data) {
-      console.log('Last session:', data);
-    });
+  // === Старт загрузки ===
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
   }
 })();
