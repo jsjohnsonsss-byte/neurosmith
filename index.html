@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090B10">
+  <title>NeuroSmith Studio</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Глобальный фатальный обработчик ошибок (до любых модулей) -->
+  <script>
+    (function () {
+      var __errorBanner = null;
+
+      window.__showFatalError = function (title, details) {
+        if (!__errorBanner) {
+          var banner = document.createElement('div');
+          banner.id = 'fatal-error-banner';
+          banner.className = 'error-banner';
+          banner.innerHTML =
+            '<div class="error-banner-header">' +
+              '<span class="error-title">🟥 ' + (title || 'КРИТИЧЕСКАЯ ОШИБКА') + '</span>' +
+              '<button class="error-close" data-action="close">×</button>' +
+            '</div>' +
+            '<div class="error-details">' +
+              '<pre class="error-stack">' + (details || '') + '</pre>' +
+              '<div class="error-actions">' +
+                '<button class="error-copy" data-action="copy">📋 Скопировать лог ошибки</button>' +
+              '</div>' +
+            '</div>';
+          document.body.appendChild(banner);
+
+          __errorBanner = banner;
+
+          banner.querySelector('.error-close').onclick = function () {
+            banner.style.opacity = '0';
+            setTimeout(function () {
+              banner.style.display = 'none';
+            }, 250);
+          };
+
+          banner.querySelector('.error-copy').onclick = function () {
+            var stack = banner.querySelector('.error-stack').innerText;
+            if (stack) {
+              var textArea = document.createElement('textarea');
+              textArea.value = stack;
+              document.body.appendChild(textArea);
+              textArea.select();
+              document.execCommand('copy');
+              document.body.removeChild(textArea);
+              window.__showToast('📋 Лог ошибки скопирован');
+            }
+          };
+        } else {
+          __errorBanner.style.display = 'block';
+          setTimeout(function () {
+            __errorBanner.style.opacity = '1';
+          }, 20);
+          __errorBanner.querySelector('.error-title').innerText = '🟥 ' + (title || 'КРИТИЧЕСКАЯ ОШИБКА');
+          __errorBanner.querySelector('.error-stack').innerText = details || '';
+        }
+      };
+
+      window.onerror = function (message, source, lineno, colno, error) {
+        var msg = 'Message: ' + message + '\nFile: ' + source + '\nLine: ' + lineno + ':' + colno;
+        if (error && error.stack) msg += '\nStack:\n' + error.stack;
+        window.__showFatalError('Script error', msg);
+      };
+
+      window.onunhandledrejection = function (e) {
+        var msg = 'UnhandledRejection: ' + (e.reason && e.reason.stack ? e.reason.stack : String(e.reason));
+        window.__showFatalError('Promise error', msg);
+      };
+
+      // Тосты
+      var toastContainer = document.createElement('div');
+      toastContainer.id = 'toast-container';
+      document.body.appendChild(toastContainer);
+
+      window.__showToast = function (message, timeoutMs) {
+        var toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+        setTimeout(function () {
+          toast.classList.add('toast-visible');
+        }, 50);
+        var timeout = timeoutMs || 3000;
+        setTimeout(function () {
+          toast.classList.remove('toast-visible');
+          setTimeout(function () {
+            if (toast.parentNode === toastContainer) {
+              toastContainer.removeChild(toast);
+            }
+          }, 250);
+        }, timeout);
+      };
+    })();
+  </script>
+
+</head>
+<body>
+  <!-- Верхняя шапка -->
+  <header class="top-bar">
+    <div class="top-bar-left">
+      <button class="menu-btn" aria-label="Меню">☰</button>
+      <span class="project-name">Новый проект</span>
+      <span class="platform-badge">Capacitor v6 • Android</span>
+    </div>
+    <div class="top-bar-right">
+      <span class="branch-controls">
+        <select class="branch-select">
+          <option value="main" selected>main</option>
+          <option value="dev">dev</option>
+        </select>
+        <button class="branch-action-btn">+ / ↺</button>
+      </span>
+      <div class="quick-actions">
+        <button class="action-btn memory-btn" title="Память проекта">🧠</button>
+        <button class="action-btn codex-btn" title="Книга проекта">📚</button>
+        <button class="action-btn minds-btn" title="Конструктор Умов и Пульт">🎛</button>
+        <button class="action-btn receipts-btn" title="Журнал чеков">💰</button>
+        <button class="action-btn xray-btn" title="X-Ray превью игры">▶</button>
+        <a class="action-btn github-btn" href="https://neurosmith.github.io/" target="_blank" title="GitHub Pages">🌐</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Панель чата (строго 2 строки) -->
+  <div class="chat-header">
+    <div class="chat-rooms">
+      <button class="chat-room-btn active" data-room="theorist">Теоретик</button>
+      <button class="chat-room-btn" data-room="technician">Техник</button>
+      <button class="chat-room-btn" data-room="doctor">Доктор</button>
+      <button class="chat-room-btn" data-room="direct">Прямой</button>
+    </div>
+    <div class="chat-controls">
+      <select class="branch-history-select">
+        <option>History #1 — 2025-12-21</option>
+        <option>History #2 — 2025-12-20</option>
+      </select>
+      <button class="new-chat-btn">+ Новый чат</button>
+      <button class="clear-chat-btn" aria-label="Очистить чат">🧹</button>
+    </div>
+  </div>
+
+  <!-- Улики для комнаты Доктор -->
+  <div class="evidence-panel" id="doctor-evidence" hidden>
+    <button class="evidence-btn" id="doctor-full-log-btn">📥 Полный лог GitHub</button>
+    <button class="evidence-btn" id="doctor-apk-error-btn">📋 Ошибка с экрана APK</button>
+  </div>
+
+  <!-- Лента сообщений -->
+  <main class="message-stream">
+    <div class="welcome-card">
+      <p>Добро пожаловать в NeuroSmith Studio — мобильную студию разработки.</p>
+      <button class="guide-btn">🚀 Запустить Мастер-путеводитель</button>
+    </div>
+    <div class="jump-buttons">
+      <button class="jump-up-btn" aria-label="Вверх">↑</button>
+      <button class="jump-down-btn" aria-label="Вниз">↓</button>
+    </div>
+  </main>
+
+  <!-- Зона ввода -->
+  <footer class="input-zone">
+    <!-- Статус и прогноз -->
+    <div class="status-bar">
+      <span class="status-indicator">⚡ <span class="live-timer">00:00:00</span></span>
+      <span class="sse-indicator">📡 SSE: ⚪</span>
+      <button class="auto-complete-btn">⚡ Дописать с места обрыва</button>
+    </div>
+
+    <!-- Тарифы -->
+    <div class="tariff-bar">
+      <button class="tariff-btn tariff-econom">Эконом</button>
+      <button class="tariff-btn tariff-knowledge">Знаток</button>
+      <button class="tariff-btn tariff-pro">Профи</button>
+      <button class="tariff-btn tariff-master" selected>Мастер</button>
+      <span class="tariff-forecast">💰 Прогноз: ~0.03 ₽/сессия</span>
+    </div>
+
+    <!-- Контекст и чипы -->
+    <div class="context-bar">
+      <span class="context-label">Контекст:</span>
+      <span class="context-size">1.2 / 100k tokens</span>
+      <span class="context-warning">⚠️ перегрузка</span>
+    </div>
+
+    <!-- Чипы прикреплённых файлов -->
+    <div class="file-chips">
+      <span class="file-chip" data-file="docs/requirements.txt">📄 requirements.txt</span>
+      <span class="file-chip" data-file="libs/model-v2.bin">📦 model-v2.bin</span>
+    </div>
+
+    <!-- Поле ввода -->
+    <div class="input-wrapper">
+      <textarea id="user-input" placeholder="Введите ваш запрос..." rows="3" spellcheck="false"></textarea>
+      <button class="expand-input-btn" title="Развернуть">▼</button>
+    </div>
+
+    <!-- Кнопки под полем -->
+    <div class="action-row">
+      <button class="action-btn add-files-btn">+ Файлы</button>
+      <button class="action-btn cost-btn">💰 0.00 ₽</button>
+      <button class="action-btn send-btn" id="send-btn">🚀 Отправить</button>
+    </div>
+  </footer>
+
+  <!-- Нижняя навигация -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-view="chat">💬 Чат</button>
+    <button class="nav-item" data-view="files">📂 Файлы</button>
+    <button class="nav-item" data-view="minds">🧠 Умы и Ключи</button>
+    <button class="nav-item" data-view="projects">📁 Проекты</button>
+  </nav>
+
+  <!-- Модальные окна -->
+  <div class="modal-overlay" id="guide-modal" hidden>
+    <div class="modal-content">
+      <header>
+        <h2>🚀 Мастер-путеводитель</h2>
+        <button class="modal-close">✕</button>
+      </header>
+      <div class="modal-body">
+        <p>Здесь пошаговое руководство по использованию.</p>
+        <ul>
+          <li>Настройка репозитория</li>
+          <li>Сборка APK и отладка</li>
+          <li>Работа с умами и чеками</li>
+          <li>X-Ray тестирование</li>
+        </ul>
+      </div>
+      <footer>
+        <button class="modal-btn modal-btn-primary">Готово</button>
+      </footer>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="xray-modal" hidden>
+    <div class="modal-content xray">
+      <header>
+        <h2>♟ X-Ray превью игры</h2>
+        <button class="modal-close">✕</button>
+      </header>
+      <div class="xray-preview">
+        <div class="game-preview-area">
+          [X-Ray превью игры: Canvas/SVG вставка]
+        </div>
+        <div class="console-output">
+          <pre class="console">> Запуск X-Ray...<br>> Рендер: 60 FPS<br>> Окружение: Capacitor WebView Android</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="codex-modal" hidden>
+    <div class="modal-content">
+      <header>
+        <h2>📚 Книга проекта</h2>
+        <button class="modal-close">✕</button>
+      </header>
+      <div class="modal-body" id="codex-body">
+        <p>Содержимое PROJECT_CODEX.md...</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="receipts-modal" hidden>
+    <div class="modal-content">
+      <header>
+        <h2>💰 Журнал чеков</h2>
+        <button class="modal-close">✕</button>
+      </header>
+      <div class="modal-body" id="receipts-body">
+        <table class="receipts-table">
+          <thead>
+            <tr>
+              <th>Время</th>
+              <th>Сумма</th>
+              <th>Описание</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>2025-12-21 13:20</td><td>0.00 ₽</td><td>Запрос (Эконом)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="memory-modal" hidden>
+    <div class="modal-content">
+      <header>
+        <h2>🧠 Память проекта</h2>
+        <button class="modal-close">✕</button>
+      </header>
+      <div class="modal-body">
+        <p>Управление сохранённым состоянием проекта.</p>
+        <button class="action-btn memory-save-btn">💾 Сохранить</button>
+        <button class="action-btn memory-load-btn">📂 Загрузить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer" id="main-drawer" hidden>
+    <div class="drawer-content">
+      <h3>Меню</h3>
+      <ul>
+        <li>📦 Синхронизация</li>
+        <li>⚙️ Настройки</li>
+        <li>🔒 Защита данных</li>
+        <li>🛈 Поддержка</li>
+        <li>__[_exit]__(https://github.com/) GitHub</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="src/loader.js"></script>
+</body>
+</html>

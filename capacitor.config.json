@@ -1,0 +1,13 @@
+{
+  "appId": "com.neurosmith.studio",
+  "appName": "NeuroSmith",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

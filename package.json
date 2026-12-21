@@ -1,0 +1,17 @@
+{
+  "name": "neurosmith",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NeuroSmith — автономная мобильная студия разработки",
+  "scripts": {
+    "start": "npx cap run android",
+    "build": "npx cap sync android && npx cap run android",
+    "android:build": "npx cap sync android && npx cap build android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {}
+}
